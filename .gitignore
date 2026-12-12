@@ -1,0 +1,10 @@
+# Ignore common development and system files
+.env
+*.log
+*.txt
+__pycache__/
+*.pyc
+dist/
+build/
+venv/
+.vscode/
