@@ -5,7 +5,8 @@ from app.bot.admin_price_wizard import DESC_MAX, PRICE_MAX, TITLE_MAX
 from app.bot.context import BotContext
 from app.bot.screen import admin_mid, mid_of
 from app.bot.send import send_text
-from app.bot.states import FIELD_ALIASES, FIELD_MAX, OWNER_CARD
+from app.bot.states import FIELD_ALIASES, FIELD_LABELS, OWNER_CARD
+from app.bot.validate import prepare
 from app.bot.views import detach_card, price_text, send_card
 from app.values import as_text, unquote
 
@@ -59,31 +60,24 @@ async def set_field(ctx: BotContext, chat_id: int, argument: str) -> None:
     if not argument:
         await send_text(ctx, chat_id, SET_FORMAT)
         return
-    field, _, value = argument.partition(" ")
+    field, _, raw = argument.partition(" ")
     key = FIELD_ALIASES.get(field.lower())
     if key is None:
         await send_text(ctx, chat_id, f"Неизвестное поле «{field}».\n\n{SET_FIELDS}")
         return
 
-    value = unquote(value)
-    if key == "name" and not value:
-        await send_text(ctx, chat_id, "Название не может быть пустым.")
-        return
-    if len(value) > FIELD_MAX:
-        await send_text(
-            ctx,
-            chat_id,
-            f"Слишком длинное значение, максимум {FIELD_MAX} символов.",
-        )
+    prepared, error = prepare(key, raw)
+    if prepared is None:
+        await send_text(ctx, chat_id, error or "")
         return
 
-    await ctx.db.update_business(key, value)
+    await ctx.db.update_business(key, prepared)
     state = await ctx.db.get_state(chat_id)
     mid = mid_of(state) if state is not None else None
     if mid is not None:
-        await show_menu(ctx, chat_id, mid=mid, note="Сохранено.")
+        await show_menu(ctx, chat_id, mid=mid, note=f"{FIELD_LABELS[key]} сохранено: {prepared}")
         return
-    await send_text(ctx, chat_id, "Сохранено.")
+    await send_text(ctx, chat_id, f"{FIELD_LABELS[key]} сохранено: {prepared}")
     await send_card(ctx, chat_id)
 
 
@@ -106,7 +100,7 @@ async def price_command(ctx: BotContext, chat_id: int, argument: str) -> None:
 
 
 async def add_service(ctx: BotContext, chat_id: int, rest: str) -> None:
-    parts = [part.strip() for part in rest.split("|")]
+    parts = [unquote(part.strip()) for part in rest.split("|")]
     title = parts[0]
     price = parts[1] if len(parts) > 1 else ""
     description = parts[2] if len(parts) > 2 else ""

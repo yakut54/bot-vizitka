@@ -28,8 +28,10 @@ async def test_connect_creates_schema() -> None:
 
     await connect_with(pool)
 
-    assert pool.execute.await_count == len(SCHEMA_STATEMENTS)
-    executed = "\n".join(call.args[0] for call in pool.execute.await_args_list)
+    assert pool.execute.await_count >= len(SCHEMA_STATEMENTS)
+    executed = "\n".join(
+        call.args[0] for call in pool.execute.await_args_list[: len(SCHEMA_STATEMENTS)]
+    )
     for table in ("businesses", "services", "leads", "dialog_states", "max_updates"):
         assert f"CREATE TABLE IF NOT EXISTS {table}" in executed
     assert "UNIQUE NULLS NOT DISTINCT" in executed

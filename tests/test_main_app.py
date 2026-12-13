@@ -32,3 +32,15 @@ def test_healthz_returns_503_when_database_is_unavailable(client: TestClient) ->
 
     assert response.status_code == 503
     assert response.json() == {"detail": "Database is unavailable"}
+
+
+def test_max_me_requires_secret(client: TestClient) -> None:
+    response = client.get("/api/max/me")
+
+    assert response.status_code == 403
+
+
+def test_max_me_rejects_wrong_secret(client: TestClient) -> None:
+    response = client.get("/api/max/me", headers={"X-Max-Bot-Api-Secret": "nope"})
+
+    assert response.status_code == 403

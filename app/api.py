@@ -30,8 +30,17 @@ async def healthz(request: Request) -> dict[str, str]:
 
 
 @router.get("/api/max/me")
-async def max_me(request: Request) -> dict[str, Any]:
+async def max_me(
+    request: Request,
+    x_max_bot_api_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
     resolved_settings: Settings = request.app.state.settings
+    expected_secret = resolved_settings.max_webhook_secret.get_secret_value()
+    if not x_max_bot_api_secret or not secrets.compare_digest(
+        x_max_bot_api_secret,
+        expected_secret,
+    ):
+        raise HTTPException(status_code=403, detail="Invalid webhook secret")
     token = resolved_settings.max_bot_token.get_secret_value()
     try:
         async with httpx.AsyncClient(

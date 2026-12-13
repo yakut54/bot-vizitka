@@ -21,13 +21,13 @@ from app.bot.states import (
     LEAD_NAME,
     PRICE_STATES,
 )
-from app.bot.views import card_text, contacts_text, price_text, route_view, send_card
+from app.bot.views import card_text, contacts_text, price_text, route_view
 from app.values import as_dict, as_text
 
 CLIENT_PAYLOADS = frozenset({"price", "contacts", "route", "lead"})
 STALE_TEXT = (
-    "Эта кнопка визитки больше не активна — открыты настройки "
-    "визиткой. Вернитесь кнопкой «Открыть настройки»."
+    "Эта кнопка визитки больше не активна: сейчас открыты настройки. "
+    "Вернитесь кнопкой «Открыть настройки»."
 )
 
 
@@ -101,4 +101,13 @@ async def handle_callback(ctx: BotContext, update: dict[str, Any], chat_id: int)
         await remember_card(ctx, chat_id, mid)
         return
 
-    await send_card(ctx, chat_id)
+    await ctx.db.clear_state(chat_id)
+    business = await ctx.db.get_business()
+    await answer(
+        ctx,
+        chat_id,
+        callback_id,
+        card_text(business),
+        client_menu(business),
+    )
+    await remember_card(ctx, chat_id, mid)

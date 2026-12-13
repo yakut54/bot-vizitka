@@ -3,7 +3,7 @@ from typing import Any
 
 from app.bot.context import BotContext
 from app.bot.keyboard import cancel_menu
-from app.bot.states import MAX_TEXT
+from app.values import MAX_TEXT
 
 logger = logging.getLogger(__name__)
 

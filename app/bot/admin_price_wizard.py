@@ -5,7 +5,7 @@ from app.bot.context import BotContext
 from app.bot.keyboard import back_menu
 from app.bot.screen import mid_of, show_prompt
 from app.bot.states import PRICE_DESC, PRICE_PRICE, PRICE_SCREEN, PRICE_TITLE
-from app.values import as_dict, as_text
+from app.values import as_dict, as_text, unquote
 
 PROMPT_PRICE = "Шаг 2 из 3. Цена? Если её нет — отправьте -"
 PROMPT_DESC = "Шаг 3 из 3. Описание? Если не нужно — отправьте -"
@@ -46,6 +46,7 @@ async def handle_text(
 ) -> None:
     payload = as_dict(state.get("payload"))
     mid = mid_of(state)
+    text = unquote(text)
 
     if state_name == PRICE_TITLE:
         if not text or text == "-" or len(text) > TITLE_MAX:

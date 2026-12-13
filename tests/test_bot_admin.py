@@ -32,7 +32,33 @@ async def test_set_updates_business_field() -> None:
 
     await bot.handle_update(message_update("/set телефон +7 111 222-33-44"))
 
-    assert db.business_updates == [("phone", "+7 111 222-33-44")]
+    assert db.business_updates == [("phone", "+71112223344")]
+
+
+async def test_set_rejects_invalid_phone() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(message_update("/set телефон 13"))
+
+    assert db.business_updates == []
+    assert "+7 900 000-00-00" in client.messages[-1]["text"]
+
+
+async def test_set_normalizes_website() -> None:
+    bot, db, _ = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(message_update("/set сайт example.com"))
+
+    assert db.business_updates == [("website", "https://example.com")]
+
+
+async def test_set_rejects_unsafe_website() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(message_update("/set сайт javascript:alert(1)"))
+
+    assert db.business_updates == []
+    assert "example.com" in client.messages[-1]["text"]
 
 
 async def test_set_rejects_unknown_field() -> None:
@@ -66,7 +92,7 @@ async def test_set_strips_surrounding_quotes() -> None:
 async def test_set_rejects_empty_name() -> None:
     bot, db, client = build_bot(owner_chat_id=CHAT_ID)
 
-    await bot.handle_update(message_update("/set название   "))
+    await bot.handle_update(message_update("/set название"))
 
     assert db.business_updates == []
     assert client.messages[-1]["text"] == "Название не может быть пустым."

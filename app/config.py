@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     max_api_url: str = "https://platform-api2.max.ru"
     max_api_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     max_owner_chat_id: int = Field(default=0, ge=0)
+    data_retention_days: int = Field(default=30, ge=1, le=365)
 
 
 @lru_cache

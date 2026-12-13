@@ -6,7 +6,7 @@ from app.bot.context import BotContext
 from app.bot.keyboard import callback, client_menu, keyboard, link
 from app.bot.screen import remember_card
 from app.bot.send import send_text
-from app.values import as_text
+from app.values import MAX_TEXT, as_text, safe_url
 
 logger = logging.getLogger(__name__)
 
@@ -22,12 +22,15 @@ def contacts_text(business: dict[str, Any]) -> str:
     phone = as_text(business.get("phone")) or ""
     address = as_text(business.get("address")) or ""
     working_hours = as_text(business.get("working_hours")) or ""
+    website = safe_url(as_text(business.get("website")) or "")
     if phone:
         lines.append(f"Телефон: {phone}")
     if address:
         lines.append(f"Адрес: {address}")
     if working_hours:
         lines.append(f"Часы работы: {working_hours}")
+    if website:
+        lines.append(f"Сайт: {website}")
     if not lines:
         return "Контакты пока не заполнены."
     return "Контакты:\n\n" + "\n".join(lines)
@@ -58,6 +61,16 @@ async def price_text(ctx: BotContext) -> str:
         if description:
             line += f"\n  {description}"
         lines.append(line)
+    return trim(lines)
+
+
+def trim(lines: list[str]) -> str:
+    text = "\n".join(lines)
+    if len(text) <= MAX_TEXT:
+        return text
+    while lines and len("\n".join(lines)) > MAX_TEXT - 3:
+        lines.pop()
+    lines.append("…")
     return "\n".join(lines)
 
 

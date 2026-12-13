@@ -61,11 +61,11 @@ async def test_admin_field_button_asks_value_and_saves() -> None:
 
     await bot.handle_update(message_update("+7 111 222-33-44"))
 
-    assert db.business_updates == [("phone", "+7 111 222-33-44")]
+    assert db.business_updates == [("phone", "+71112223344")]
     assert db.states[CHAT_ID]["state"] == "admin_menu"
     assert client.edits[-1]["mid"] == "mid.screen"
-    assert "Сохранено." in client.edits[-1]["text"]
-    assert "+7 111 222-33-44" in client.edits[-1]["text"]
+    assert "сохранено" in client.edits[-1]["text"]
+    assert "+71112223344" in client.edits[-1]["text"]
 
 
 async def test_admin_field_dash_clears_value() -> None:
@@ -77,14 +77,25 @@ async def test_admin_field_dash_clears_value() -> None:
     assert db.business_updates == [("website", "")]
 
 
-async def test_admin_field_rejects_empty_name() -> None:
+async def test_admin_field_rejects_empty_input() -> None:
     bot, db, client = build_bot(owner_chat_id=CHAT_ID)
 
-    await bot.handle_update(callback_update("admin:field:name"))
+    await bot.handle_update(callback_update("admin:field:phone"))
     await bot.handle_update(message_update("   "))
 
     assert db.business_updates == []
-    assert "не может быть пустым" in client.edits[-1]["text"]
+    assert "Отправьте значение текстом" in client.edits[-1]["text"]
+    assert db.states[CHAT_ID]["state"] == "admin_set"
+
+
+async def test_admin_field_rejects_invalid_phone() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(callback_update("admin:field:phone"))
+    await bot.handle_update(message_update("13"))
+
+    assert db.business_updates == []
+    assert "+7 900 000-00-00" in client.edits[-1]["text"]
     assert db.states[CHAT_ID]["state"] == "admin_set"
 
 

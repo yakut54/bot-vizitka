@@ -3,6 +3,18 @@ from typing import Any
 from app.bot.context import BotContext
 from app.bot.keyboard import leads_menu
 from app.bot.send import answer, send_text
+from app.values import MAX_TEXT, as_text
+
+LEADS_LIMIT = 5
+
+
+def lead_line(lead: dict[str, Any]) -> str:
+    lead_id = lead.get("id", 0)
+    status = as_text(lead.get("status")) or "new"
+    name = as_text(lead.get("name")) or ""
+    contact = as_text(lead.get("contact")) or ""
+    question = as_text(lead.get("question")) or ""
+    return f"№{lead_id} [{status}] {name}, {contact}: {question}"
 
 
 def leads_text(leads: list[dict[str, Any]]) -> str:
@@ -10,10 +22,11 @@ def leads_text(leads: list[dict[str, Any]]) -> str:
         return "Заявок пока нет."
     lines = ["Последние заявки:"]
     for lead in leads:
-        lines.append(
-            f"№{lead['id']} [{lead['status']}] {lead['name']}, "
-            f"{lead['contact']}: {lead['question']}",
-        )
+        line = lead_line(lead)
+        if len("\n".join([*lines, line])) > MAX_TEXT:
+            lines.append("… показаны не все, полный список — /leads")
+            break
+        lines.append(line)
     return "\n".join(lines)
 
 
@@ -22,7 +35,7 @@ async def show(
     chat_id: int,
     callback_id: str | None = None,
 ) -> None:
-    leads = await ctx.db.list_leads(5)
+    leads = await ctx.db.list_leads(LEADS_LIMIT)
     text = leads_text(leads)
     menu = leads_menu(leads)
     if callback_id is None:

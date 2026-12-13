@@ -5,7 +5,8 @@ from app.bot.context import BotContext
 from app.bot.keyboard import back_menu
 from app.bot.screen import mid_of, show_prompt
 from app.bot.send import answer
-from app.bot.states import ADMIN_SET, FIELD_LABELS, FIELD_MAX, ROOT_SCREEN
+from app.bot.states import ADMIN_SET, FIELD_LABELS, ROOT_SCREEN
+from app.bot.validate import prepare
 from app.values import as_dict, as_text
 
 PROMPT_VALUE = "Введите новое значение: {label}.\nСейчас: {value}\nЧтобы очистить — отправьте -."
@@ -52,22 +53,20 @@ async def handle_set_value(
         await show_menu(ctx, chat_id, mid=mid)
         return
 
-    value = "" if text == "-" else text
-    if field == "name" and not value:
-        await ask_field(ctx, chat_id, mid, field, "Название не может быть пустым.")
-        return
-    if len(value) > FIELD_MAX:
-        await ask_field(
-            ctx,
-            chat_id,
-            mid,
-            field,
-            f"Слишком длинное значение, максимум {FIELD_MAX} символов.",
-        )
-        return
+    value = "" if text == "-" else None
+    if text != "-":
+        prepared, error = prepare(field, text)
+        if prepared is None:
+            await ask_field(ctx, chat_id, mid, field, error or "")
+            return
+        value = prepared
 
+    if not value:
+        await ctx.db.update_business(field, "")
+        await show_menu(ctx, chat_id, mid=mid, note=f"{FIELD_LABELS[field]} очищено.")
+        return
     await ctx.db.update_business(field, value)
-    await show_menu(ctx, chat_id, mid=mid, note="Сохранено.")
+    await show_menu(ctx, chat_id, mid=mid, note=f"{FIELD_LABELS[field]} сохранено: {value}")
 
 
 async def ask_field(

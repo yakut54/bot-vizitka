@@ -1,16 +1,28 @@
 from typing import Any
 
+from app.values import clip, safe_url
+
+BUTTON_MAX = 60
+
 
 def keyboard(rows: list[list[dict[str, Any]]]) -> dict[str, Any]:
     return {"type": "inline_keyboard", "payload": {"buttons": rows}}
 
 
 def callback(text: str, payload: str) -> dict[str, Any]:
-    return {"type": "callback", "text": text, "payload": payload}
+    return {"type": "callback", "text": clip(text, BUTTON_MAX), "payload": payload}
 
 
 def link(text: str, url: str) -> dict[str, Any]:
-    return {"type": "link", "text": text, "url": url}
+    return {"type": "link", "text": clip(text, BUTTON_MAX), "url": safe_url(url) or ""}
+
+
+def business_link(business: dict[str, Any]) -> list[dict[str, Any]]:
+    raw = business.get("website")
+    website = safe_url(raw) if isinstance(raw, str) else None
+    if not website:
+        return []
+    return [link("Открыть сайт", website)]
 
 
 def cancel_menu() -> dict[str, Any]:
@@ -30,17 +42,17 @@ def client_menu(business: dict[str, Any]) -> dict[str, Any]:
         [callback("Прайс", "price"), callback("Контакты", "contacts")],
         [callback("Как добраться", "route"), callback("Оставить заявку", "lead")],
     ]
-    website = business.get("website")
-    if isinstance(website, str) and website:
-        rows.append([link("Открыть сайт", website)])
+    site = business_link(business)
+    if site:
+        rows.append(site)
     return keyboard(rows)
 
 
 def contacts_menu(business: dict[str, Any]) -> dict[str, Any]:
     rows: list[list[dict[str, Any]]] = []
-    website = business.get("website")
-    if isinstance(website, str) and website:
-        rows.append([link("Открыть сайт", website)])
+    site = business_link(business)
+    if site:
+        rows.append(site)
     rows.append([callback("Назад", "back")])
     return keyboard(rows)
 
@@ -81,7 +93,7 @@ def price_menu() -> dict[str, Any]:
 
 def price_list_menu(services: list[dict[str, Any]]) -> dict[str, Any]:
     rows = [
-        [callback(f"Удалить №{service['id']}", f"admin:price:del:{service['id']}")]
+        [callback(f"Удалить №{service.get('id', 0)}", f"admin:price:del:{service.get('id', 0)}")]
         for service in services
     ]
     rows.append([callback("Назад", "admin:price")])
@@ -101,7 +113,7 @@ def confirm_delete_menu(service_id: int) -> dict[str, Any]:
 
 def leads_menu(leads: list[dict[str, Any]]) -> dict[str, Any]:
     rows = [
-        [callback(f"Закрыть №{lead['id']}", f"admin:lead:done:{lead['id']}")]
+        [callback(f"Закрыть №{lead.get('id', 0)}", f"admin:lead:done:{lead.get('id', 0)}")]
         for lead in leads
         if lead.get("status") != "done"
     ]

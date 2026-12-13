@@ -2,17 +2,17 @@ import logging
 from typing import Any
 
 from app.bot.admin import handle_command
-from app.bot.admin_menu import handle_set_value
 from app.bot.admin_menu import show_menu as show_admin_menu
-from app.bot.admin_price_wizard import handle_text as handle_price_text
 from app.bot.admin_root import HINT as ADMIN_HINT
+from app.bot.admin_state import handle_state as handle_admin_state
 from app.bot.callbacks import handle_callback
 from app.bot.context import BotContext
 from app.bot.keyboard import client_menu
 from app.bot.lead import handle_step
+from app.bot.locks import ChatLocks
 from app.bot.screen import mid_of
 from app.bot.send import send_text
-from app.bot.states import ADMIN_MENU, ADMIN_SET, ADMIN_STATES, LEAD_STATES
+from app.bot.states import ADMIN_MENU, ADMIN_STATES, LEAD_STATES
 from app.bot.views import send_card
 from app.db import Database
 from app.max_client import MaxClient
@@ -29,6 +29,7 @@ class BotService:
         owner_chat_id: int = 0,
     ) -> None:
         self._ctx = BotContext(db=database, client=client, owner_chat_id=owner_chat_id)
+        self._locks = ChatLocks()
 
     async def handle_update(self, update: dict[str, Any]) -> None:
         update_type = as_text(update.get("update_type"))
@@ -43,11 +44,13 @@ class BotService:
             return
 
         if update_type == "message_callback":
-            await handle_callback(self._ctx, update, chat_id)
+            async with self._locks(chat_id):
+                await handle_callback(self._ctx, update, chat_id)
             return
 
         if update_type == "message_created":
-            await self._handle_message(update, chat_id)
+            async with self._locks(chat_id):
+                await self._handle_message(update, chat_id)
 
     async def _handle_message(self, update: dict[str, Any], chat_id: int) -> None:
         message = as_dict(update.get("message"))
@@ -96,7 +99,7 @@ class BotService:
                 await handle_step(ctx, chat_id, user_id, state, text)
                 return
             elif state_name in ADMIN_STATES:
-                await self._handle_admin_state(chat_id, state_name, state, text)
+                await handle_admin_state(ctx, chat_id, state_name, state, text)
                 return
 
         if text.startswith("/"):
@@ -110,19 +113,3 @@ class BotService:
             "Выберите действие на клавиатуре или напишите /start.",
             client_menu(business),
         )
-
-    async def _handle_admin_state(
-        self,
-        chat_id: int,
-        state_name: str,
-        state: dict[str, Any],
-        text: str,
-    ) -> None:
-        ctx = self._ctx
-        if not ctx.is_owner(chat_id):
-            await ctx.db.clear_state(chat_id)
-            return
-        if state_name == ADMIN_SET:
-            await handle_set_value(ctx, chat_id, state, text)
-            return
-        await handle_price_text(ctx, chat_id, state_name, state, text)

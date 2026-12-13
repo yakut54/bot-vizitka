@@ -20,7 +20,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         resolved_settings = settings or get_settings()
-        database = Database(resolved_settings.database_url)
+        database = Database(
+            resolved_settings.database_url,
+            retention_days=resolved_settings.data_retention_days,
+        )
         max_client = MaxClient(
             base_url=resolved_settings.max_api_url,
             token=resolved_settings.max_bot_token.get_secret_value(),
@@ -38,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await database.connect()
         yield
         await database.close()
+        await max_client.close()
 
     application = FastAPI(
         title="Bot Vizitka API",
