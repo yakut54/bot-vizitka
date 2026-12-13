@@ -38,7 +38,61 @@ curl -fsS https://bot-vizitka.exali54.ru/api/max/me
 - `GET /` — проверка запуска приложения.
 - `GET /healthz` — проверка приложения и PostgreSQL.
 - `GET /api/max/me` — запрос `GET /me` к MAX API.
-- `POST /webhook` — приём webhook MAX с проверкой `X-Max-Bot-Api-Secret`.
+- `POST /webhook` — приём webhook MAX с проверкой `X-Max-Bot-Api-Secret` и сохранением события в PostgreSQL.
+
+## События MAX
+
+Входящие события сохраняются в таблицу `max_updates`: тип события, чат, пользователь,
+ID и текст сообщения, полный JSON и время получения. Повторная доставка того же
+события не создаёт дубль.
+
+Проверка после сообщения боту в MAX:
+
+```bash
+docker compose exec -T db psql -U botvizitka -d botvizitka -c "SELECT id, update_type, chat_id, user_id, message_id, message_text, received_at FROM max_updates ORDER BY id DESC LIMIT 5;"
+```
+
+Пользователь и база по умолчанию — `botvizitka`. Если вы меняли `POSTGRES_USER`
+или `POSTGRES_DB` в `.env`, подставьте свои значения.
+
+## Сценарии бота
+
+Клиент:
+
+- `/start`, «Начать» или `/help` — карточка бизнеса с кнопками «Прайс», «Контакты»,
+  «Как добраться», «Оставить заявку», ссылка на сайт (если задана).
+- «Прайс» — список услуг из таблицы `services`.
+- «Контакты» — телефон, адрес, часы работы.
+- «Как добраться» — адрес и ссылка на Яндекс Карты.
+- «Оставить заявку» — пошаговый ввод: имя → контакт → вопрос. Заявка сохраняется
+  в `leads`, владелец получает уведомление в MAX.
+- `/cancel` или «Отмена» — сброс диалога.
+- `/id` — показать `chat_id` и `user_id` (нужно для настройки владельца).
+
+Владелец (только для `chat_id` из `MAX_OWNER_CHAT_ID`):
+
+- `/admin` — справка по командам.
+- `/set название|описание|адрес|телефон|сайт|часы <текст>` — изменить поле визитки.
+- `/price list` — показать прайс.
+- `/price add Название | Цена | Описание` — добавить услугу.
+- `/price del <id>` — удалить услугу.
+- `/leads` — последние 5 заявок.
+- `/lead_done <id>` — закрыть заявку.
+
+Чтобы включить команды владельца, напишите боту `/id` и укажите полученный
+`chat_id` в `MAX_OWNER_CHAT_ID` в `.env`, затем перезапустите приложение.
+
+Проверка заявки:
+
+```bash
+docker compose exec -T db psql -U botvizitka -d botvizitka -c "SELECT id, chat_id, name, contact, question, status, created_at FROM leads ORDER BY id DESC LIMIT 5;"
+```
+
+Проверка диалогового состояния:
+
+```bash
+docker compose exec -T db psql -U botvizitka -d botvizitka -c "SELECT * FROM dialog_states;"
+```
 
 ## Развёртывание
 

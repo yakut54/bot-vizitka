@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     max_webhook_secret: SecretStr
     max_api_url: str = "https://platform-api2.max.ru"
     max_api_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    max_owner_chat_id: int = Field(default=0, ge=0)
 
 
 @lru_cache
