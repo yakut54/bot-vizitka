@@ -1,0 +1,76 @@
+name: bot-vizitka
+
+services:
+  db:
+    image: postgres:16.11-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-botvizitka}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-before-deploy}
+      POSTGRES_DB: ${POSTGRES_DB:-botvizitka}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-botvizitka} -d ${POSTGRES_DB:-botvizitka}
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - default
+
+  app:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-botvizitka}:${POSTGRES_PASSWORD:-change-me-before-deploy}@db:5432/${POSTGRES_DB:-botvizitka}
+      MAX_BOT_TOKEN: ${MAX_BOT_TOKEN:-replace-with-max-bot-token}
+      MAX_WEBHOOK_SECRET: ${MAX_WEBHOOK_SECRET:-replace-with-a-random-webhook-secret}
+      MAX_API_URL: ${MAX_API_URL:-https://platform-api2.max.ru}
+      MAX_API_TIMEOUT_SECONDS: ${MAX_API_TIMEOUT_SECONDS:-10}
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8001:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      default:
+      proxy:
+        aliases:
+          - bot-vizitka-app
+
+networks:
+  default:
+  proxy:
+    name: ${PROXY_NETWORK:-proxy}
+    external: true
+
+volumes:
+  postgres_data:
