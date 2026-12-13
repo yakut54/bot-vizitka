@@ -50,9 +50,7 @@ def main() -> int:
         print("AFTER:", json.dumps(subscriptions, ensure_ascii=False))
 
         targets = [item for item in subscriptions if item.get("url") == WEBHOOK_URL]
-        others = [
-            item.get("url") for item in subscriptions if item.get("url") != WEBHOOK_URL
-        ]
+        others = [item.get("url") for item in subscriptions if item.get("url") != WEBHOOK_URL]
         target_types = sorted(targets[0].get("update_types") or []) if targets else None
 
         print("TARGET_COUNT:", len(targets))
