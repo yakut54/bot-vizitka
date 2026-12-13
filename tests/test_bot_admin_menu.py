@@ -63,9 +63,10 @@ async def test_admin_field_button_asks_value_and_saves() -> None:
 
     assert db.business_updates == [("phone", "+71112223344")]
     assert db.states[CHAT_ID]["state"] == "admin_menu"
-    assert client.edits[-1]["mid"] == "mid.screen"
-    assert "сохранено" in client.edits[-1]["text"]
-    assert "+71112223344" in client.edits[-1]["text"]
+    assert "сохранено" in client.messages[-1]["text"]
+    assert "+71112223344" in client.messages[-1]["text"]
+    retired = [edit for edit in client.edits if edit["mid"] == "mid.screen"]
+    assert retired and retired[-1]["keyboard"] is None
 
 
 async def test_admin_field_dash_clears_value() -> None:
@@ -162,8 +163,8 @@ async def test_admin_price_wizard_adds_service() -> None:
     await bot.handle_update(message_update("Коротко"))
 
     assert db.services == [{"id": 1, "title": "Стрижка", "price": "1500", "description": "Коротко"}]
-    assert "Услуга №1 добавлена." in client.edits[-1]["text"]
-    assert "Услуг: 1" in client.edits[-1]["text"]
+    assert "Услуга №1 добавлена." in client.messages[-1]["text"]
+    assert "Добавить услугу" in button_payloads(client.messages[-1]["keyboard"])
 
 
 async def test_admin_price_wizard_validation_edits_same_screen() -> None:
@@ -259,6 +260,7 @@ async def test_stale_client_button_points_back_to_admin() -> None:
 
 async def test_unknown_owner_command_suggests_admin() -> None:
     bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+    await bot.handle_update(message_update("/admin"))
 
     await bot.handle_update(message_update("/fdmin"))
 
@@ -266,7 +268,7 @@ async def test_unknown_owner_command_suggests_admin() -> None:
     assert "Неизвестная команда: /fdmin" in text
     assert "/admin?" in text
     assert "Управление визиткой" not in text
-    assert db.states == {}
+    assert db.states[CHAT_ID]["state"] == "admin_menu"
 
 
 async def test_unknown_owner_command_without_close_match() -> None:
@@ -284,10 +286,12 @@ async def test_admin_menu_text_answers_with_hint() -> None:
     await bot.handle_update(message_update("привет"))
 
     assert db.states[CHAT_ID]["state"] == "admin_menu"
-    assert db.states[CHAT_ID]["payload"]["mid"] == "mid.screen"
-    assert client.edits == []
+    assert db.states[CHAT_ID]["payload"]["mid"] != "mid.screen"
+    assert client.edits[-1]["mid"] == "mid.screen"
+    assert client.edits[-1]["keyboard"] is None
     assert "/set" in client.messages[-1]["text"]
     assert "/price" in client.messages[-1]["text"]
+    assert "admin:field:phone" in button_payloads(client.messages[-1]["keyboard"])
 
 
 async def test_commands_still_work_while_admin_menu_is_open() -> None:

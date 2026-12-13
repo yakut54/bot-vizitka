@@ -47,6 +47,14 @@ class MaxClient:
             payload=payload,
         )
 
+    async def detach_keyboard(self, message_id: str) -> None:
+        await self._request(
+            "PUT",
+            "/messages",
+            params={"message_id": message_id},
+            payload={"attachments": []},
+        )
+
     async def answer_callback(
         self,
         callback_id: str,

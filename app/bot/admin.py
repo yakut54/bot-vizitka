@@ -3,6 +3,7 @@ from app.bot.admin_leads import close_from_command, show_after_command
 from app.bot.admin_menu import show_menu
 from app.bot.admin_price_wizard import DESC_MAX, PRICE_MAX, TITLE_MAX
 from app.bot.context import BotContext
+from app.bot.handover import handover
 from app.bot.keyboard import admin_menu
 from app.bot.screen import admin_mid, mid_of
 from app.bot.send import send_text
@@ -54,7 +55,7 @@ async def handle_command(ctx: BotContext, chat_id: int, text: str) -> None:
         await close_from_command(ctx, chat_id, argument)
         return
 
-    await send_text(ctx, chat_id, unknown_text(command, OWNER_COMMANDS), admin_menu())
+    await handover(ctx, chat_id, unknown_text(command, OWNER_COMMANDS), admin_menu())
 
 
 async def set_field(ctx: BotContext, chat_id: int, argument: str) -> None:
@@ -75,12 +76,11 @@ async def set_field(ctx: BotContext, chat_id: int, argument: str) -> None:
     await ctx.db.update_business(key, prepared)
     note = f"{FIELD_LABELS[key]} сохранено: {prepared}"
     state = await ctx.db.get_state(chat_id)
-    mid = mid_of(state) if state is not None else None
-    if mid is not None:
-        await show_menu(ctx, chat_id, mid=mid, note=note)
-    await send_text(ctx, chat_id, note, admin_menu())
-    if mid is None:
-        await send_card(ctx, chat_id)
+    if admin_mid(state) is not None:
+        await handover(ctx, chat_id, note, admin_menu())
+        return
+    await send_text(ctx, chat_id, note)
+    await send_card(ctx, chat_id)
 
 
 async def price_command(ctx: BotContext, chat_id: int, argument: str) -> None:

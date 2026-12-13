@@ -28,6 +28,11 @@ class FakeClient:
             raise RuntimeError("edit failed")
         self.edits.append({"mid": message_id, "text": text, "keyboard": keyboard})
 
+    async def detach_keyboard(self, message_id: str) -> None:
+        if self.fail_edits:
+            raise RuntimeError("edit failed")
+        self.edits.append({"mid": message_id, "text": None, "keyboard": None})
+
     async def answer_callback(
         self,
         callback_id: str,

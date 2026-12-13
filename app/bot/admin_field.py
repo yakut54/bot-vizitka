@@ -2,9 +2,10 @@ from typing import Any
 
 from app.bot.admin_root import preview, show_menu
 from app.bot.context import BotContext
+from app.bot.handover import handover
 from app.bot.keyboard import admin_menu, back_menu
 from app.bot.screen import mid_of, show_prompt
-from app.bot.send import answer, send_text
+from app.bot.send import answer
 from app.bot.states import ADMIN_SET, FIELD_LABELS, ROOT_SCREEN
 from app.bot.validate import prepare
 from app.values import as_dict, as_text
@@ -63,13 +64,11 @@ async def handle_set_value(
 
     if not value:
         await ctx.db.update_business(field, "")
-        await show_menu(ctx, chat_id, mid=mid, note=f"{FIELD_LABELS[field]} очищено.")
-        await send_text(ctx, chat_id, f"{FIELD_LABELS[field]} очищено.", admin_menu())
+        await handover(ctx, chat_id, f"{FIELD_LABELS[field]} очищено.", admin_menu())
         return
     await ctx.db.update_business(field, value)
     note = f"{FIELD_LABELS[field]} сохранено: {value}"
-    await show_menu(ctx, chat_id, mid=mid, note=note)
-    await send_text(ctx, chat_id, note, admin_menu())
+    await handover(ctx, chat_id, note, admin_menu())
 
 
 async def ask_field(

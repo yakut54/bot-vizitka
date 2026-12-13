@@ -2,9 +2,9 @@ from typing import Any
 
 from app.bot.admin_price import BACK, open_menu
 from app.bot.context import BotContext
+from app.bot.handover import handover
 from app.bot.keyboard import back_menu, price_menu
 from app.bot.screen import mid_of, show_prompt
-from app.bot.send import send_text
 from app.bot.states import PRICE_DESC, PRICE_PRICE, PRICE_SCREEN, PRICE_TITLE
 from app.values import as_dict, as_text, unquote
 
@@ -102,7 +102,9 @@ async def handle_text(
         price = as_text(payload.get("price")) or ""
         service_id = await ctx.db.add_service(title, price, description)
         await open_menu(ctx, chat_id, mid=mid, note=f"Услуга №{service_id} добавлена.")
-        await send_text(ctx, chat_id, f"Услуга №{service_id} добавлена.", price_menu())
+        await handover(
+            ctx, chat_id, f"Услуга №{service_id} добавлена.", price_menu(), screen=PRICE_SCREEN
+        )
         return
 
     await open_menu(ctx, chat_id, mid=mid)
