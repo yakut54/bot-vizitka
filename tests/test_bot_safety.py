@@ -77,6 +77,47 @@ async def test_updates_are_serialized_per_chat() -> None:
     assert db.states[CHAT_ID]["state"] == "admin_menu"
 
 
+async def test_set_success_always_answers_at_the_bottom() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+    await bot.handle_update(message_update("/admin"))
+    before = len(client.messages)
+
+    await bot.handle_update(message_update("/set name 15"))
+
+    assert db.business_updates == [("name", "15")]
+    assert len(client.messages) == before + 1
+    assert "сохранено" in client.messages[-1]["text"].lower()
+    assert "15" in client.messages[-1]["text"]
+
+
+async def test_field_input_success_answers_at_the_bottom() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+    await bot.handle_update(message_update("/admin"))
+    await bot.handle_update(callback_update("admin:field:name"))
+    before = len(client.messages)
+
+    await bot.handle_update(message_update("Боярушка"))
+
+    assert db.business_updates == [("name", "Боярушка")]
+    assert len(client.messages) == before + 1
+    assert "сохранено" in client.messages[-1]["text"].lower()
+
+
+async def test_price_wizard_success_answers_at_the_bottom() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+    await bot.handle_update(message_update("/admin"))
+    await bot.handle_update(callback_update("admin:price:add"))
+    await bot.handle_update(message_update("Стрижка"))
+    await bot.handle_update(message_update("1500"))
+    before = len(client.messages)
+
+    await bot.handle_update(message_update("Коротко"))
+
+    assert db.services == [{"id": 1, "title": "Стрижка", "price": "1500", "description": "Коротко"}]
+    assert len(client.messages) == before + 1
+    assert "добавлена" in client.messages[-1]["text"].lower()
+
+
 def test_phone_normalization_cases() -> None:
     assert normalize_phone("+7 900 123-45-67") == "+79001234567"
     assert normalize_phone("8(900)1234567") == "+79001234567"

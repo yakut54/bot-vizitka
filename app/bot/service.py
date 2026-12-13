@@ -7,7 +7,7 @@ from app.bot.admin_root import HINT as ADMIN_HINT
 from app.bot.admin_state import handle_state as handle_admin_state
 from app.bot.callbacks import handle_callback
 from app.bot.context import BotContext
-from app.bot.keyboard import client_menu
+from app.bot.keyboard import admin_menu, client_menu
 from app.bot.lead import handle_step
 from app.bot.locks import ChatLocks
 from app.bot.screen import mid_of
@@ -91,7 +91,7 @@ class BotService:
             if state_name == ADMIN_MENU:
                 if not text.startswith("/"):
                     if ctx.is_owner(chat_id):
-                        await send_text(ctx, chat_id, ADMIN_HINT)
+                        await send_text(ctx, chat_id, ADMIN_HINT, admin_menu())
                     else:
                         await ctx.db.clear_state(chat_id)
                     return
