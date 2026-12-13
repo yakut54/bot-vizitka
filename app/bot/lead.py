@@ -67,6 +67,5 @@ async def handle_step(
         )
         await notify_owner(
             ctx,
-            f"Новая заявка №{lead_id}\n\nИмя: {name}\n"
-            f"Контакт: {contact}\nВопрос: {text}",
+            f"Новая заявка №{lead_id}\n\nИмя: {name}\nКонтакт: {contact}\nВопрос: {text}",
         )

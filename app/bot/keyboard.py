@@ -69,11 +69,28 @@ def price_menu() -> dict[str, Any]:
     return keyboard(
         [
             [callback("Добавить услугу", "admin:price:add")],
-            [
-                callback("Показать прайс", "admin:price:list"),
-                callback("Удалить", "admin:price:delete"),
-            ],
+            [callback("Прайс и удаление", "admin:price:list")],
             [callback("Назад", "admin:price:back")],
+        ]
+    )
+
+
+def price_list_menu(services: list[dict[str, Any]]) -> dict[str, Any]:
+    rows = [
+        [callback(f"Удалить №{service['id']}", f"admin:price:del:{service['id']}")]
+        for service in services
+    ]
+    rows.append([callback("Назад", "admin:price")])
+    return keyboard(rows)
+
+
+def confirm_delete_menu(service_id: int) -> dict[str, Any]:
+    return keyboard(
+        [
+            [
+                callback("Удалить", f"admin:price:delok:{service_id}"),
+                callback("Отмена", "admin:price:list"),
+            ],
         ]
     )
 

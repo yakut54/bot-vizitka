@@ -13,11 +13,28 @@ async def send_text(
     chat_id: int,
     text: str,
     keyboard: dict[str, Any] | None = None,
-) -> None:
+) -> str | None:
     try:
-        await ctx.client.send_message(chat_id, text[:MAX_TEXT], keyboard)
+        return await ctx.client.send_message(chat_id, text[:MAX_TEXT], keyboard)
     except Exception:
         logger.exception("Failed to send message to chat %s", chat_id)
+        return None
+
+
+async def edit_screen(
+    ctx: BotContext,
+    chat_id: int,
+    mid: str | None,
+    text: str,
+    keyboard: dict[str, Any] | None = None,
+) -> str | None:
+    if mid:
+        try:
+            await ctx.client.edit_message(mid, text[:MAX_TEXT], keyboard)
+            return mid
+        except Exception:
+            logger.exception("Failed to edit message %s in chat %s", mid, chat_id)
+    return await send_text(ctx, chat_id, text, keyboard)
 
 
 async def answer(
@@ -26,12 +43,14 @@ async def answer(
     callback_id: str,
     text: str,
     keyboard: dict[str, Any] | None = None,
-) -> None:
+    mid: str | None = None,
+) -> str | None:
     try:
         await ctx.client.answer_callback(callback_id, text[:MAX_TEXT], keyboard)
+        return mid
     except Exception:
         logger.exception("Failed to answer callback %s", callback_id)
-        await send_text(ctx, chat_id, text, keyboard)
+        return await send_text(ctx, chat_id, text, keyboard)
 
 
 async def ask(ctx: BotContext, chat_id: int, text: str) -> None:

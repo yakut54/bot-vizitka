@@ -14,14 +14,34 @@ class MaxClient:
         chat_id: int,
         text: str,
         keyboard: dict[str, Any] | None = None,
+    ) -> str | None:
+        payload: dict[str, Any] = {"text": text}
+        if keyboard is not None:
+            payload["attachments"] = [keyboard]
+        data = await self._request(
+            "POST",
+            "/messages",
+            params={"chat_id": chat_id},
+            payload=payload,
+        )
+        message = data.get("message")
+        body = message.get("body") if isinstance(message, dict) else None
+        mid = body.get("mid") if isinstance(body, dict) else None
+        return mid if isinstance(mid, str) else None
+
+    async def edit_message(
+        self,
+        message_id: str,
+        text: str,
+        keyboard: dict[str, Any] | None = None,
     ) -> None:
         payload: dict[str, Any] = {"text": text}
         if keyboard is not None:
             payload["attachments"] = [keyboard]
         await self._request(
-            "POST",
+            "PUT",
             "/messages",
-            params={"chat_id": chat_id},
+            params={"message_id": message_id},
             payload=payload,
         )
 
@@ -47,7 +67,7 @@ class MaxClient:
         path: str,
         params: dict[str, Any],
         payload: dict[str, Any],
-    ) -> None:
+    ) -> dict[str, Any]:
         async with httpx.AsyncClient(
             timeout=self._timeout,
             follow_redirects=False,
@@ -60,3 +80,5 @@ class MaxClient:
                 headers={"Authorization": self._token},
             )
             response.raise_for_status()
+            data = response.json()
+            return data if isinstance(data, dict) else {}

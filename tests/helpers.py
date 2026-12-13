@@ -45,11 +45,13 @@ def callback_update(
     payload: str,
     chat_id: int = CHAT_ID,
     callback_id: str = "cb-1",
+    mid: str = "mid.screen",
 ) -> dict[str, Any]:
     return {
         "update_type": "message_callback",
         "timestamp": 2,
         "chat_id": chat_id,
+        "message": {"body": {"mid": mid, "text": "Экран"}},
         "callback": {
             "callback_id": callback_id,
             "payload": payload,

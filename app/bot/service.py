@@ -3,13 +3,15 @@ from typing import Any
 
 from app.bot.admin import handle_command
 from app.bot.admin_menu import handle_set_value
-from app.bot.admin_price import handle_text as handle_price_text
+from app.bot.admin_menu import show_menu as show_admin_menu
+from app.bot.admin_price_wizard import handle_text as handle_price_text
 from app.bot.callbacks import handle_callback
 from app.bot.context import BotContext
 from app.bot.keyboard import client_menu
 from app.bot.lead import handle_step
+from app.bot.screen import mid_of
 from app.bot.send import send_text
-from app.bot.states import ADMIN_SET, ADMIN_STATES, LEAD_STATES
+from app.bot.states import ADMIN_MENU, ADMIN_SET, ADMIN_STATES, LEAD_STATES
 from app.bot.views import send_card
 from app.db import Database
 from app.max_client import MaxClient
@@ -64,8 +66,13 @@ class BotService:
             return
 
         if normalized in {"/cancel", "отмена"}:
+            state = await ctx.db.get_state(chat_id)
+            if state is not None and ctx.is_owner(chat_id):
+                state_name = as_text(state.get("state")) or ""
+                if state_name in ADMIN_STATES:
+                    await show_admin_menu(ctx, chat_id, mid=mid_of(state))
+                    return
             await ctx.db.clear_state(chat_id)
-            await send_text(ctx, chat_id, "Действие отменено.")
             await send_card(ctx, chat_id)
             return
 
@@ -77,10 +84,17 @@ class BotService:
         state = await ctx.db.get_state(chat_id)
         if state is not None:
             state_name = as_text(state.get("state")) or ""
-            if state_name in LEAD_STATES:
+            if state_name == ADMIN_MENU:
+                if not text.startswith("/"):
+                    if ctx.is_owner(chat_id):
+                        await show_admin_menu(ctx, chat_id, mid=mid_of(state))
+                    else:
+                        await ctx.db.clear_state(chat_id)
+                    return
+            elif state_name in LEAD_STATES:
                 await handle_step(ctx, chat_id, user_id, state, text)
                 return
-            if state_name in ADMIN_STATES:
+            elif state_name in ADMIN_STATES:
                 await self._handle_admin_state(chat_id, state_name, state, text)
                 return
 

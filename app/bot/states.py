@@ -2,15 +2,17 @@ LEAD_NAME = "lead_name"
 LEAD_CONTACT = "lead_contact"
 LEAD_QUESTION = "lead_question"
 
+ADMIN_MENU = "admin_menu"
 ADMIN_SET = "admin_set"
 PRICE_TITLE = "admin_price_title"
 PRICE_PRICE = "admin_price_price"
 PRICE_DESC = "admin_price_desc"
-PRICE_DELETE = "admin_price_delete"
 
 LEAD_STATES = frozenset({LEAD_NAME, LEAD_CONTACT, LEAD_QUESTION})
-PRICE_STATES = frozenset({PRICE_TITLE, PRICE_PRICE, PRICE_DESC, PRICE_DELETE})
-ADMIN_STATES = frozenset({ADMIN_SET}) | PRICE_STATES
+PRICE_STATES = frozenset({PRICE_TITLE, PRICE_PRICE, PRICE_DESC})
+ADMIN_STATES = frozenset({ADMIN_MENU, ADMIN_SET}) | PRICE_STATES
+ROOT_SCREEN = "root"
+PRICE_SCREEN = "price"
 
 MAX_TEXT = 3900
 NAME_MAX = 100

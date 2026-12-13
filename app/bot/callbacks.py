@@ -1,13 +1,20 @@
 from typing import Any
 
 from app.bot.admin_menu import handle_callback as handle_admin_callback
+from app.bot.admin_menu import show_menu as show_admin_menu
+from app.bot.admin_price import open_menu as open_price_menu
 from app.bot.context import BotContext
 from app.bot.keyboard import back_menu, cancel_menu, client_menu, contacts_menu
 from app.bot.lead import PROMPT_NAME
 from app.bot.send import answer
-from app.bot.states import LEAD_NAME
+from app.bot.states import ADMIN_MENU, ADMIN_SET, LEAD_NAME, PRICE_STATES
 from app.bot.views import card_text, contacts_text, price_text, route_view, send_card
 from app.values import as_dict, as_text
+
+
+def callback_mid(update: dict[str, Any]) -> str | None:
+    message = as_dict(update.get("message"))
+    return as_text(as_dict(message.get("body")).get("mid"))
 
 
 async def handle_callback(ctx: BotContext, update: dict[str, Any], chat_id: int) -> None:
@@ -16,9 +23,10 @@ async def handle_callback(ctx: BotContext, update: dict[str, Any], chat_id: int)
     payload = as_text(callback.get("payload"))
     if callback_id is None or payload is None:
         return
+    mid = callback_mid(update)
 
     if payload == "admin" or payload.startswith("admin:"):
-        await handle_admin_callback(ctx, chat_id, callback_id, payload)
+        await handle_admin_callback(ctx, chat_id, callback_id, payload, mid)
         return
 
     if payload == "price":
@@ -50,6 +58,14 @@ async def handle_callback(ctx: BotContext, update: dict[str, Any], chat_id: int)
         return
 
     if payload in {"back", "cancel"}:
+        state = await ctx.db.get_state(chat_id)
+        state_name = as_text(state.get("state")) if state else ""
+        if state_name in {ADMIN_MENU, ADMIN_SET}:
+            await show_admin_menu(ctx, chat_id, callback_id, mid)
+            return
+        if state_name in PRICE_STATES:
+            await open_price_menu(ctx, chat_id, callback_id, mid)
+            return
         await ctx.db.clear_state(chat_id)
         business = await ctx.db.get_business()
         await answer(

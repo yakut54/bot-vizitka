@@ -38,8 +38,7 @@ class BusinessMixin(PoolProvider):
 
     async def add_service(self, title: str, price: str, description: str) -> int:
         service_id = await self._require_pool().fetchval(
-            "INSERT INTO services (title, price, description) VALUES ($1, $2, $3) "
-            "RETURNING id",
+            "INSERT INTO services (title, price, description) VALUES ($1, $2, $3) RETURNING id",
             title,
             price,
             description,
