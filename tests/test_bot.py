@@ -565,3 +565,38 @@ async def test_answer_error_falls_back_to_message() -> None:
 
     assert client.answers == []
     assert "Прайс пока не заполнен." in client.messages[-1]["text"]
+
+
+async def test_callback_without_top_level_chat_id_uses_message_recipient() -> None:
+    bot, _, client = build_bot()
+
+    await bot.handle_update(
+        {
+            "update_type": "message_callback",
+            "timestamp": 1797133216735,
+            "user_locale": "ru",
+            "message": {
+                "sender": {"is_bot": True, "user_id": 1},
+                "recipient": {"chat_id": CHAT_ID, "user_id": USER_ID, "chat_type": "dialog"},
+                "body": {"mid": "mid.1", "text": "Моя визитка"},
+            },
+            "callback": {
+                "callback_id": "cb-real",
+                "payload": "price",
+                "timestamp": 1797133216735,
+                "user": {"user_id": USER_ID, "is_bot": False},
+            },
+        }
+    )
+
+    assert len(client.answers) == 1
+    assert client.answers[0]["callback_id"] == "cb-real"
+
+
+async def test_update_without_any_chat_id_is_skipped() -> None:
+    bot, _, client = build_bot()
+
+    await bot.handle_update({"update_type": "message_callback", "timestamp": 1})
+
+    assert client.answers == []
+    assert client.messages == []

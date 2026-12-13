@@ -63,6 +63,19 @@ def _link_button(text: str, url: str) -> dict[str, Any]:
     return {"type": "link", "text": text, "url": url}
 
 
+def _resolve_chat_id(update: dict[str, Any]) -> int | None:
+    direct = as_int(update.get("chat_id"))
+    if direct is not None:
+        return direct
+    containers = (update, as_dict(update.get("callback")))
+    for container in containers:
+        message = as_dict(container.get("message"))
+        chat_id = as_int(as_dict(message.get("recipient")).get("chat_id"))
+        if chat_id is not None:
+            return chat_id
+    return None
+
+
 class BotService:
     def __init__(
         self,
@@ -76,8 +89,12 @@ class BotService:
 
     async def handle_update(self, update: dict[str, Any]) -> None:
         update_type = as_text(update.get("update_type"))
-        chat_id = as_int(update.get("chat_id"))
+        chat_id = _resolve_chat_id(update)
         if update_type is None or chat_id is None:
+            logger.warning(
+                "Skipping update without chat_id: update_type=%s",
+                update_type,
+            )
             return
 
         if update_type == "bot_started":

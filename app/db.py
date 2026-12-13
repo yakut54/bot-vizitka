@@ -135,13 +135,26 @@ class Database:
 
         message = as_dict(update.get("message"))
         body = as_dict(message.get("body"))
-        user = as_dict(update.get("user")) or as_dict(message.get("sender"))
+        callback = as_dict(update.get("callback"))
+        user = (
+            as_dict(update.get("user"))
+            or as_dict(callback.get("user"))
+            or as_dict(message.get("sender"))
+        )
+
+        chat_id = as_int(update.get("chat_id"))
+        if chat_id is None:
+            for container in (update, callback):
+                recipient = as_dict(as_dict(container.get("message")).get("recipient"))
+                chat_id = as_int(recipient.get("chat_id"))
+                if chat_id is not None:
+                    break
 
         result = await pool.execute(
             INSERT_SQL,
             update_type,
             as_int(update.get("timestamp")),
-            as_int(update.get("chat_id")),
+            chat_id,
             as_int(user.get("user_id")),
             as_text(body.get("mid")),
             as_text(body.get("text")),
