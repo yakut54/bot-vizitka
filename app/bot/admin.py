@@ -7,7 +7,7 @@ from app.bot.screen import admin_mid, mid_of
 from app.bot.send import send_text
 from app.bot.states import FIELD_ALIASES, FIELD_MAX, OWNER_CARD
 from app.bot.views import detach_card, price_text, send_card
-from app.values import as_text
+from app.values import as_text, unquote
 
 NO_OWNER = "Владелец ещё не настроен. Отправьте /id и укажите chat_id в MAX_OWNER_CHAT_ID."
 DENIED = "Команда доступна только владельцу."
@@ -65,7 +65,7 @@ async def set_field(ctx: BotContext, chat_id: int, argument: str) -> None:
         await send_text(ctx, chat_id, f"Неизвестное поле «{field}».\n\n{SET_FIELDS}")
         return
 
-    value = value.strip()
+    value = unquote(value)
     if key == "name" and not value:
         await send_text(ctx, chat_id, "Название не может быть пустым.")
         return

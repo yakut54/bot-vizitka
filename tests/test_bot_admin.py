@@ -55,6 +55,14 @@ async def test_set_without_argument_shows_format_only() -> None:
     assert "/price" not in client.messages[-1]["text"]
 
 
+async def test_set_strips_surrounding_quotes() -> None:
+    bot, db, _ = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(message_update('/set название "Боярушка"'))
+
+    assert db.business_updates == [("name", "Боярушка")]
+
+
 async def test_set_rejects_empty_name() -> None:
     bot, db, client = build_bot(owner_chat_id=CHAT_ID)
 

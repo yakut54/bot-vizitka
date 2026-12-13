@@ -15,6 +15,17 @@ def as_dict(value: object) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+QUOTE_PAIRS = (('"', '"'), ("'", "'"), ("«", "»"), ("“", "”"))
+
+
+def unquote(value: str) -> str:
+    text = value.strip()
+    for start, end in QUOTE_PAIRS:
+        if len(text) >= 2 and text.startswith(start) and text.endswith(end):
+            return unquote(text[1:-1])
+    return text
+
+
 def resolve_chat_id(update: dict[str, Any]) -> int | None:
     direct = as_int(update.get("chat_id"))
     if direct is not None:
