@@ -266,12 +266,24 @@ async def test_unknown_owner_command_without_close_match() -> None:
     assert "Возможно" not in client.messages[-1]["text"]
 
 
-async def test_admin_menu_text_reopens_menu_instead_of_hint() -> None:
+async def test_admin_menu_text_answers_with_hint() -> None:
     bot, db, client = build_bot(owner_chat_id=CHAT_ID)
 
     await bot.handle_update(callback_update("admin"))
     await bot.handle_update(message_update("привет"))
 
     assert db.states[CHAT_ID]["state"] == "admin_menu"
-    assert client.edits[-1]["mid"] == "mid.screen"
-    assert "Управление визиткой" in client.edits[-1]["text"]
+    assert db.states[CHAT_ID]["payload"]["mid"] == "mid.screen"
+    assert client.edits == []
+    assert "/set" in client.messages[-1]["text"]
+    assert "/price" in client.messages[-1]["text"]
+
+
+async def test_commands_still_work_while_admin_menu_is_open() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(callback_update("admin"))
+    await bot.handle_update(message_update("/id"))
+
+    assert f"chat_id: {CHAT_ID}" in client.messages[-1]["text"]
+    assert db.states[CHAT_ID]["state"] == "admin_menu"

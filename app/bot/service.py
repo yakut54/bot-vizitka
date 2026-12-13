@@ -5,6 +5,7 @@ from app.bot.admin import handle_command
 from app.bot.admin_menu import handle_set_value
 from app.bot.admin_menu import show_menu as show_admin_menu
 from app.bot.admin_price_wizard import handle_text as handle_price_text
+from app.bot.admin_root import HINT as ADMIN_HINT
 from app.bot.callbacks import handle_callback
 from app.bot.context import BotContext
 from app.bot.keyboard import client_menu
@@ -87,7 +88,7 @@ class BotService:
             if state_name == ADMIN_MENU:
                 if not text.startswith("/"):
                     if ctx.is_owner(chat_id):
-                        await show_admin_menu(ctx, chat_id, mid=mid_of(state))
+                        await send_text(ctx, chat_id, ADMIN_HINT)
                     else:
                         await ctx.db.clear_state(chat_id)
                     return

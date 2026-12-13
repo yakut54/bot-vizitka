@@ -8,6 +8,7 @@ from app.values import as_text
 
 TITLE = "Управление визиткой"
 VALUE_PREVIEW = 60
+HINT = "В настройках введите команду или выберите кнопку: /set поле значение, /price, /leads"
 
 
 def preview(value: str) -> str:
