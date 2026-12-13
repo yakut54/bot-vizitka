@@ -1,10 +1,14 @@
+import logging
 from typing import Any
 from urllib.parse import quote
 
 from app.bot.context import BotContext
 from app.bot.keyboard import callback, client_menu, keyboard, link
+from app.bot.screen import remember_card
 from app.bot.send import send_text
 from app.values import as_text
+
+logger = logging.getLogger(__name__)
 
 
 def card_text(business: dict[str, Any]) -> str:
@@ -59,9 +63,20 @@ async def price_text(ctx: BotContext) -> str:
 
 async def send_card(ctx: BotContext, chat_id: int) -> None:
     business = await ctx.db.get_business()
-    await send_text(
+    mid = await send_text(
         ctx,
         chat_id,
         card_text(business),
         client_menu(business),
     )
+    await remember_card(ctx, chat_id, mid)
+
+
+async def detach_card(ctx: BotContext, mid: str | None) -> None:
+    if not mid:
+        return
+    business = await ctx.db.get_business()
+    try:
+        await ctx.client.edit_message(mid, card_text(business))
+    except Exception:
+        logger.exception("Failed to detach card keyboard in message %s", mid)

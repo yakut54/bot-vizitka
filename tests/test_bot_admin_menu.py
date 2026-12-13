@@ -217,9 +217,53 @@ async def test_admin_exit_returns_to_client_card() -> None:
 
     await bot.handle_update(callback_update("admin:exit"))
 
-    assert db.states == {}
+    assert db.states[CHAT_ID]["state"] == "owner_card"
+    assert db.states[CHAT_ID]["payload"]["mid"] == "mid.screen"
     assert "Тестовый бизнес" in client.answers[0]["text"]
     assert "price" in button_payloads(client.answers[0]["keyboard"])
+
+
+async def test_admin_entry_detaches_client_card() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+    await bot.handle_update(message_update("/start"))
+    card_mid = db.states[CHAT_ID]["payload"]["mid"]
+
+    await bot.handle_update(message_update("/admin"))
+
+    detached = [edit for edit in client.edits if edit["mid"] == card_mid]
+    assert detached and detached[-1]["keyboard"] is None
+    assert "Тестовый бизнес" in detached[-1]["text"]
+    assert db.states[CHAT_ID]["state"] == "admin_menu"
+
+
+async def test_stale_client_button_points_back_to_admin() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+    await bot.handle_update(message_update("/admin"))
+
+    await bot.handle_update(callback_update("contacts"))
+
+    assert "не активна" in client.answers[-1]["text"]
+    assert button_payloads(client.answers[-1]["keyboard"]) == ["admin"]
+
+
+async def test_unknown_owner_command_suggests_admin() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(message_update("/fdmin"))
+
+    text = client.messages[-1]["text"]
+    assert "Неизвестная команда: /fdmin" in text
+    assert "/admin?" in text
+    assert "Управление визиткой" not in text
+    assert db.states == {}
+
+
+async def test_unknown_owner_command_without_close_match() -> None:
+    bot, _, client = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(message_update("/zzz"))
+
+    assert "Возможно" not in client.messages[-1]["text"]
 
 
 async def test_admin_menu_text_reopens_menu_instead_of_hint() -> None:

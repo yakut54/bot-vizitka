@@ -6,6 +6,7 @@ from app.bot.admin_price import open_menu as open_price_menu
 from app.bot.admin_root import show_menu
 from app.bot.context import BotContext
 from app.bot.keyboard import client_menu
+from app.bot.screen import remember_card
 from app.bot.send import answer
 from app.bot.views import card_text
 
@@ -45,15 +46,16 @@ async def handle_callback(
         await close_lead(ctx, chat_id, callback_id, lead_id)
         return
     if payload == "admin:exit":
-        await exit_menu(ctx, chat_id, callback_id)
+        await exit_menu(ctx, chat_id, callback_id, mid)
         return
     await show_menu(ctx, chat_id, callback_id, mid)
 
 
-async def exit_menu(ctx: BotContext, chat_id: int, callback_id: str) -> None:
+async def exit_menu(ctx: BotContext, chat_id: int, callback_id: str, mid: str | None) -> None:
     await ctx.db.clear_state(chat_id)
     business = await ctx.db.get_business()
     await answer(ctx, chat_id, callback_id, card_text(business), client_menu(business))
+    await remember_card(ctx, chat_id, mid)
 
 
 __all__ = ["handle_callback", "handle_set_value", "show_menu"]

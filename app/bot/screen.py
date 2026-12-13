@@ -2,8 +2,22 @@ from typing import Any
 
 from app.bot.context import BotContext
 from app.bot.send import answer, edit_screen, send_text
-from app.bot.states import ADMIN_MENU, ROOT_SCREEN
+from app.bot.states import ADMIN_MENU, ADMIN_STATES, OWNER_CARD, ROOT_SCREEN
 from app.values import as_dict, as_text
+
+
+def admin_mid(state: dict[str, Any] | None) -> str | None:
+    if state is None:
+        return None
+    if (as_text(state.get("state")) or "") not in ADMIN_STATES:
+        return None
+    return mid_of(state)
+
+
+async def remember_card(ctx: BotContext, chat_id: int, mid: str | None) -> None:
+    if not ctx.is_owner(chat_id) or mid is None:
+        return
+    await ctx.db.set_state(chat_id, OWNER_CARD, {"mid": mid})
 
 
 def mid_of(state: dict[str, Any] | None) -> str | None:

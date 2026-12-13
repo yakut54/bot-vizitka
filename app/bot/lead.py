@@ -2,6 +2,7 @@ from typing import Any
 
 from app.bot.context import BotContext
 from app.bot.keyboard import client_menu
+from app.bot.screen import remember_card
 from app.bot.send import ask, notify_owner, send_text
 from app.bot.states import (
     CONTACT_MAX,
@@ -59,12 +60,13 @@ async def handle_step(
         lead_id = await ctx.db.create_lead(chat_id, user_id, name, contact, text)
         await ctx.db.clear_state(chat_id)
         business = await ctx.db.get_business()
-        await send_text(
+        mid = await send_text(
             ctx,
             chat_id,
             f"Спасибо! Заявка №{lead_id} принята. Свяжемся с вами в ближайшее время.",
             client_menu(business),
         )
+        await remember_card(ctx, chat_id, mid)
         await notify_owner(
             ctx,
             f"Новая заявка №{lead_id}\n\nИмя: {name}\nКонтакт: {contact}\nВопрос: {text}",

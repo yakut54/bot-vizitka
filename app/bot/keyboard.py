@@ -17,6 +17,10 @@ def cancel_menu() -> dict[str, Any]:
     return keyboard([[callback("Отмена", "cancel")]])
 
 
+def stale_menu() -> dict[str, Any]:
+    return keyboard([[callback("Открыть настройки", "admin")]])
+
+
 def back_menu(payload: str = "back") -> dict[str, Any]:
     return keyboard([[callback("Назад", payload)]])
 

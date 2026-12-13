@@ -38,6 +38,8 @@ class MaxClient:
         payload: dict[str, Any] = {"text": text}
         if keyboard is not None:
             payload["attachments"] = [keyboard]
+        else:
+            payload["attachments"] = []
         await self._request(
             "PUT",
             "/messages",

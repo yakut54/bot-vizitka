@@ -8,6 +8,8 @@ PRICE_TITLE = "admin_price_title"
 PRICE_PRICE = "admin_price_price"
 PRICE_DESC = "admin_price_desc"
 
+OWNER_CARD = "owner_card"
+
 LEAD_STATES = frozenset({LEAD_NAME, LEAD_CONTACT, LEAD_QUESTION})
 PRICE_STATES = frozenset({PRICE_TITLE, PRICE_PRICE, PRICE_DESC})
 ADMIN_STATES = frozenset({ADMIN_MENU, ADMIN_SET}) | PRICE_STATES
