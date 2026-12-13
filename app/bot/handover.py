@@ -10,6 +10,19 @@ from app.values import as_dict, as_text
 logger = logging.getLogger(__name__)
 
 
+async def retire(ctx: BotContext, chat_id: int, old_mid: str | None) -> None:
+    """Если бот перешёл на новое сообщение — гасит пульт предыдущего экрана."""
+    if not old_mid:
+        return
+    state = await ctx.db.get_state(chat_id)
+    new_mid = mid_of(state)
+    if new_mid and new_mid != old_mid:
+        try:
+            await ctx.client.detach_keyboard(old_mid)
+        except Exception:
+            logger.exception("Failed to retire keyboard of message %s", old_mid)
+
+
 async def handover(
     ctx: BotContext,
     chat_id: int,

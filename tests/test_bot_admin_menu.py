@@ -164,7 +164,7 @@ async def test_admin_price_wizard_adds_service() -> None:
 
     assert db.services == [{"id": 1, "title": "Стрижка", "price": "1500", "description": "Коротко"}]
     assert "Услуга №1 добавлена." in client.messages[-1]["text"]
-    assert "Добавить услугу" in button_payloads(client.messages[-1]["keyboard"])
+    assert "admin:price:add" in button_payloads(client.messages[-1]["keyboard"])
 
 
 async def test_admin_price_wizard_validation_edits_same_screen() -> None:
