@@ -13,3 +13,16 @@ def as_text(value: object) -> str | None:
 
 def as_dict(value: object) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
+
+
+def resolve_chat_id(update: dict[str, Any]) -> int | None:
+    direct = as_int(update.get("chat_id"))
+    if direct is not None:
+        return direct
+    callback = as_dict(update.get("callback"))
+    for container in (update, callback):
+        recipient = as_dict(as_dict(container.get("message")).get("recipient"))
+        chat_id = as_int(recipient.get("chat_id"))
+        if chat_id is not None:
+            return chat_id
+    return None

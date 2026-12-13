@@ -1,0 +1,67 @@
+from typing import Any
+from urllib.parse import quote
+
+from app.bot.context import BotContext
+from app.bot.keyboard import callback, client_menu, keyboard, link
+from app.bot.send import send_text
+from app.values import as_text
+
+
+def card_text(business: dict[str, Any]) -> str:
+    name = as_text(business.get("name")) or "Визитка"
+    description = as_text(business.get("description")) or ""
+    return f"{name}\n\n{description}".strip()
+
+
+def contacts_text(business: dict[str, Any]) -> str:
+    lines = []
+    phone = as_text(business.get("phone")) or ""
+    address = as_text(business.get("address")) or ""
+    working_hours = as_text(business.get("working_hours")) or ""
+    if phone:
+        lines.append(f"Телефон: {phone}")
+    if address:
+        lines.append(f"Адрес: {address}")
+    if working_hours:
+        lines.append(f"Часы работы: {working_hours}")
+    if not lines:
+        return "Контакты пока не заполнены."
+    return "Контакты:\n\n" + "\n".join(lines)
+
+
+def route_view(business: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    address = as_text(business.get("address")) or ""
+    back_row = [callback("Назад", "back")]
+    if not address:
+        return "Адрес пока не указан.", keyboard([back_row])
+    maps_url = f"https://yandex.ru/maps/?text={quote(address)}"
+    rows = [[link("Открыть на карте", maps_url)], back_row]
+    return f"Как добраться:\n\n{address}", keyboard(rows)
+
+
+async def price_text(ctx: BotContext) -> str:
+    services = await ctx.db.list_services()
+    if not services:
+        return "Прайс пока не заполнен."
+    lines = ["Прайс:"]
+    for service in services:
+        title = as_text(service.get("title")) or ""
+        price = as_text(service.get("price")) or ""
+        description = as_text(service.get("description")) or ""
+        line = f"• {title}"
+        if price:
+            line += f" — {price}"
+        if description:
+            line += f"\n  {description}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+async def send_card(ctx: BotContext, chat_id: int) -> None:
+    business = await ctx.db.get_business()
+    await send_text(
+        ctx,
+        chat_id,
+        card_text(business),
+        client_menu(business),
+    )
