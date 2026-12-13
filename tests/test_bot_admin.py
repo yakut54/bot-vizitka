@@ -41,7 +41,18 @@ async def test_set_rejects_unknown_field() -> None:
     await bot.handle_update(message_update("/set цвет красный"))
 
     assert db.business_updates == []
-    assert "Неизвестное поле" in client.messages[-1]["text"]
+    assert "Неизвестное поле «цвет»" in client.messages[-1]["text"]
+    assert "Поля: название" in client.messages[-1]["text"]
+
+
+async def test_set_without_argument_shows_format_only() -> None:
+    bot, db, client = build_bot(owner_chat_id=CHAT_ID)
+
+    await bot.handle_update(message_update("/set"))
+
+    assert db.business_updates == []
+    assert client.messages[-1]["text"].startswith("Формат:")
+    assert "/price" not in client.messages[-1]["text"]
 
 
 async def test_set_rejects_empty_name() -> None:

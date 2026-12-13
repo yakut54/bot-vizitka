@@ -5,13 +5,15 @@ from app.bot.admin_price_wizard import DESC_MAX, PRICE_MAX, TITLE_MAX
 from app.bot.context import BotContext
 from app.bot.screen import admin_mid, mid_of
 from app.bot.send import send_text
-from app.bot.states import ADMIN_HELP, FIELD_ALIASES, FIELD_MAX, OWNER_CARD
+from app.bot.states import FIELD_ALIASES, FIELD_MAX, OWNER_CARD
 from app.bot.views import detach_card, price_text, send_card
 from app.values import as_text
 
 NO_OWNER = "Владелец ещё не настроен. Отправьте /id и укажите chat_id в MAX_OWNER_CHAT_ID."
 DENIED = "Команда доступна только владельцу."
 PRICE_FORMAT = "Формат: /price list, /price add Название | Цена | Описание, /price del <id>"
+SET_FORMAT = "Формат: /set поле значение, например /set телефон +7 900 000-00-00"
+SET_FIELDS = "Поля: название, описание, адрес, телефон, сайт, часы"
 
 
 async def handle_command(ctx: BotContext, chat_id: int, text: str) -> None:
@@ -54,10 +56,13 @@ async def handle_command(ctx: BotContext, chat_id: int, text: str) -> None:
 
 
 async def set_field(ctx: BotContext, chat_id: int, argument: str) -> None:
+    if not argument:
+        await send_text(ctx, chat_id, SET_FORMAT)
+        return
     field, _, value = argument.partition(" ")
     key = FIELD_ALIASES.get(field.lower())
     if key is None:
-        await send_text(ctx, chat_id, "Неизвестное поле.\n\n" + ADMIN_HELP)
+        await send_text(ctx, chat_id, f"Неизвестное поле «{field}».\n\n{SET_FIELDS}")
         return
 
     value = value.strip()
